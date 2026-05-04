@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">{{ 'Editar' if cliente else 'Nuevo' }} Cliente</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" name="nombre" class="form-control" value="{{ cliente.nombre if cliente else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido *</label>
+                        <input type="text" name="apellido" class="form-control" value="{{ cliente.apellido if cliente else '' }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="telefono" class="form-control" value="{{ cliente.telefono if cliente else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">F. Nacimiento</label>
+                            <input type="date" name="fecha_nac" class="form-control" value="{{ cliente.fecha_nac if cliente else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ cliente.email if cliente else '' }}">
+                    </div>
+                    
+                    {% if cliente %}
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="activo" id="activo" {{ 'checked' if cliente.activo else '' }}>
+                        <label class="form-check-label" for="activo">Cliente Activo</label>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('clientes.lista') }}" class="btn btn-light">Cancelar</a>
+                        <button type="submit" class="btn btn-success">Guardar Cliente</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>{{ cliente.nombre }} {{ cliente.apellido }}</h3>
+  <div>
+    <a
+      href="{{ url_for('clientes.editar', id=cliente.id) }}"
+      class="btn btn-warning"
+      >✏️ Editar</a
+    >
+    <a href="{{ url_for('clientes.lista') }}" class="btn btn-secondary"
+      >← Volver</a
+    >
+  </div>
+</div>
+
+<!-- Info del cliente -->
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-dark text-white">Información Personal</div>
+      <div class="card-body">
+        <p><strong>Teléfono:</strong> {{ cliente.telefono or '-' }}</p>
+        <p><strong>Email:</strong> {{ cliente.email or '-' }}</p>
+        <p><strong>Nacimiento:</strong> {{ cliente.fecha_nac or '-' }}</p>
+        <p><strong>Registro:</strong> {{ cliente.fecha_reg }}</p>
+        <p>
+          <strong>Estado:</strong>
+          {% if cliente.activo %}
+          <span class="badge bg-success">Activo</span>
+          {% else %}
+          <span class="badge bg-danger">Inactivo</span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Check-in rápido -->
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-dark text-white">Check-in</div>
+      <div class="card-body text-center">
+        <p class="text-muted">Registrar asistencia de hoy</p>
+        <form
+          method="POST"
+          action="{{ url_for('clientes.registrar_asistencia', id=cliente.id) }}"
+        >
+          <button type="submit" class="btn btn-success btn-lg w-100">
+            ✅ Registrar Asistencia
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Membresías -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white d-flex justify-content-between">
+    <span>Membresías</span>
+    <a
+      href="{{ url_for('membresias.nueva', cliente_id=cliente.id) }}"
+      class="btn btn-sm btn-light"
+      >+ Nueva</a
+    >
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-secondary">
+        <tr>
+          <th>Tipo</th>
+          <th>Inicio</th>
+          <th>Vence</th>
+          <th>Precio</th>
+          <th>Pago</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in membresias %}
+        <tr>
+          <td><span class="badge bg-info text-dark">{{ m.tipo }}</span></td>
+          <td>{{ m.fecha_inicio }}</td>
+          <td>{{ m.fecha_fin }}</td>
+          <td>${{ m.precio }}</td>
+          <td>
+            {% if m.pagado %}
+            <span class="badge bg-success">Pagado</span>
+            {% else %}
+            <span class="badge bg-danger">Pendiente</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not m.pagado %}
+            <form
+              method="POST"
+              action="{{ url_for('membresias.pagar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button class="btn btn-sm btn-success">💲 Pagar</button>
+            </form>
+            {% endif %}
+            <form
+              method="POST"
+              action="{{ url_for('membresias.renovar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button class="btn btn-sm btn-primary">🔄 Renovar</button>
+            </form>
+            <form
+              method="POST"
+              action="{{ url_for('membresias.eliminar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button
+                class="btn btn-sm btn-danger"
+                onclick="return confirm('¿Eliminar membresía?');"
+              >
+                🗑️
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center text-muted">
+            Sin membresías registradas
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Asistencias -->
+<div class="card shadow-sm">
+  <div class="card-header bg-dark text-white">Últimas Asistencias</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-secondary">
+        <tr>
+          <th>Fecha</th>
+          <th>Hora</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in asistencias %}
+        <tr>
+          <td>{{ a.fecha }}</td>
+          <td>{{ a.hora }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="2" class="text-center text-muted">
+            Sin asistencias registradas
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

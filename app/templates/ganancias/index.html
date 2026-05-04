@@ -1,0 +1,44 @@
+{% extends 'base.html' %} {% block content %}
+<!-- Resumen por día -->
+<div class="card shadow-sm">
+  <div class="card-header bg-dark text-white">
+    📊 Historial de ingresos por día
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-secondary">
+        <tr>
+          <th>Fecha</th>
+          <th>Pagos</th>
+          <th>Total</th>
+          <th>Ver detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in resumen %}
+        <tr>
+          <td>{{ r.fecha_pago }}</td>
+          <td><span class="badge bg-secondary">{{ r.total_pagos }}</span></td>
+          <td class="text-success fw-bold">
+            ${{ "%.2f"|format(r.total_dinero) }}
+          </td>
+          <td>
+            <a
+              href="{{ url_for('ganancias.index', fecha=r.fecha_pago) }}"
+              class="btn btn-sm btn-outline-primary"
+              >Ver</a
+            >
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-center py-4 text-muted">
+            Sin registros de pagos aún.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

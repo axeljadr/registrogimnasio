@@ -1,0 +1,341 @@
+{% extends 'base.html' %} {% block content %}
+<div class="row justify-content-center mb-4">
+  <div class="col-lg-8">
+    <div class="card shadow border-0">
+      <div class="card-header bg-dark text-white text-center">
+        <h3 class="mb-0">Asistencias del día</h3>
+        <small>{{ today }}</small>
+      </div>
+
+      <div class="card-body">
+        <form id="formBuscar" autocomplete="off">
+          <label class="form-label fw-bold"
+            >Registrar asistencia por ID o nombre</label
+          >
+          <div class="input-group input-group-lg mb-3">
+            <span class="input-group-text">🔍</span>
+            <input
+              type="text"
+              id="inputBuscar"
+              class="form-control"
+              placeholder="ID o nombre del cliente"
+              autofocus
+            />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+          </div>
+        </form>
+
+        <div id="alertaError" class="alert alert-danger d-none"></div>
+
+        <div id="panelConfirmacion" class="card border-primary d-none mb-3">
+          <div class="card-header bg-primary text-white">
+            Confirmar datos del cliente
+          </div>
+          <div class="card-body">
+            <p class="mb-1"><strong>ID:</strong> <span id="cId"></span></p>
+            <p class="mb-1">
+              <strong>Nombre:</strong> <span id="cNombre"></span>
+            </p>
+            <p class="mb-1">
+              <strong>Teléfono:</strong> <span id="cTelefono"></span>
+            </p>
+            <p class="mb-1">
+              <strong>Vence membresía:</strong> <span id="cFechaFin"></span>
+            </p>
+            <p class="mb-3">
+              <strong>Días restantes:</strong> <span id="cDiasRestantes"></span>
+            </p>
+
+            <div id="alertaDuplicado" class="alert alert-warning d-none mb-3">
+              Este cliente ya registró asistencia hoy.
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" id="btnConfirmar" class="btn btn-success">
+                Aceptar
+              </button>
+              <button
+                type="button"
+                id="btnCancelar"
+                class="btn btn-outline-secondary"
+              >
+                Cancelar
+              </button>
+            </div>
+            <small class="text-muted"
+              >También puedes presionar Enter para confirmar.</small
+            >
+          </div>
+        </div>
+
+        <div class="border rounded p-3 bg-light">
+          <label class="form-label fw-bold">Registro rápido temporal</label>
+          <form id="formRapido" autocomplete="off">
+            <div class="input-group">
+              <span class="input-group-text">⚡</span>
+              <input
+                type="text"
+                id="inputRapido"
+                class="form-control"
+                placeholder="Nombre del cliente temporal"
+              />
+              <button type="submit" class="btn btn-warning">
+                Registrar temporal
+              </button>
+            </div>
+          </form>
+          <small class="text-muted">
+            Esto crea un cliente temporal de un solo día y registra su
+            asistencia.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card shadow-sm">
+      <div
+        class="card-header bg-dark text-white d-flex justify-content-between align-items-center"
+      >
+        <span>Lista de asistencias de hoy</span>
+        <span class="badge bg-success fs-6" id="totalHoy"
+          >{{ total_hoy }} registros</span
+        >
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-secondary">
+            <tr>
+              <th>Cliente</th>
+              <th>Vence membresía</th>
+              <th>Días restantes</th>
+              <th>Hora</th>
+            </tr>
+          </thead>
+          <tbody id="bodyAsistencias">
+            {% for a in asistencias_hoy %} {% if a.dias_restantes is not none
+            and a.dias_restantes > 7 %} {% set clase_fila = 'table-success' %}
+            {% elif a.dias_restantes is not none and a.dias_restantes >= 0 %} {%
+            set clase_fila = 'table-warning' %} {% else %} {% set clase_fila =
+            'table-danger' %} {% endif %}
+
+            <tr class="{{ clase_fila }}">
+              <td>
+                <a
+                  href="{{ url_for('clientes.detalle', id=a.cliente_id) }}"
+                  class="text-decoration-none fw-bold text-dark"
+                >
+                  {{ a.nombre }} {{ a.apellido }}
+                </a>
+              </td>
+              <td>{{ a.fecha_fin or 'Sin membresía' }}</td>
+              <td>
+                {% if a.dias_restantes is not none %} {{ a.dias_restantes }}
+                día(s) {% else %} Vencida / sin membresía {% endif %}
+              </td>
+              <td>{{ a.hora[:5] }}</td>
+            </tr>
+            {% else %}
+            <tr id="filaVacia">
+              <td colspan="4" class="text-center py-4 text-muted">
+                No hay asistencias registradas hoy.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let clienteActual = null;
+
+  const formBuscar = document.getElementById("formBuscar");
+  const inputBuscar = document.getElementById("inputBuscar");
+  const panelConfirmacion = document.getElementById("panelConfirmacion");
+  const alertaError = document.getElementById("alertaError");
+  const alertaDuplicado = document.getElementById("alertaDuplicado");
+  const btnConfirmar = document.getElementById("btnConfirmar");
+  const btnCancelar = document.getElementById("btnCancelar");
+
+  const cId = document.getElementById("cId");
+  const cNombre = document.getElementById("cNombre");
+  const cTelefono = document.getElementById("cTelefono");
+  const cFechaFin = document.getElementById("cFechaFin");
+  const cDiasRestantes = document.getElementById("cDiasRestantes");
+
+  formBuscar.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const q = inputBuscar.value.trim();
+
+    ocultarError();
+    ocultarPanel();
+
+    if (!q) return;
+
+    const res = await fetch(`/asistencias/buscar?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+
+    if (!data.ok) {
+      mostrarError(data.mensaje);
+      return;
+    }
+
+    clienteActual = data.cliente;
+
+    cId.textContent = clienteActual.id;
+    cNombre.textContent =
+      `${clienteActual.nombre} ${clienteActual.apellido}`.trim();
+    cTelefono.textContent = clienteActual.telefono || "Sin teléfono";
+    cFechaFin.textContent = clienteActual.fecha_fin || "Sin membresía";
+    cDiasRestantes.textContent =
+      clienteActual.dias_restantes !== null
+        ? `${clienteActual.dias_restantes} día(s)`
+        : "Vencida / sin membresía";
+
+    if (data.ya_registro) {
+      alertaDuplicado.classList.remove("d-none");
+      btnConfirmar.disabled = true;
+    } else {
+      alertaDuplicado.classList.add("d-none");
+      btnConfirmar.disabled = false;
+    }
+
+    panelConfirmacion.classList.remove("d-none");
+  });
+
+  btnConfirmar.addEventListener("click", async function () {
+    if (!clienteActual) return;
+
+    const res = await fetch("/asistencias/registrar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cliente_id: clienteActual.id }),
+    });
+
+    const data = await res.json();
+
+    if (!data.ok) {
+      mostrarError(data.mensaje);
+      return;
+    }
+
+    agregarFila(data.registro);
+    limpiarTodo();
+  });
+
+  btnCancelar.addEventListener("click", function () {
+    limpiarTodo();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (
+      e.key === "Enter" &&
+      !panelConfirmacion.classList.contains("d-none") &&
+      !btnConfirmar.disabled
+    ) {
+      e.preventDefault();
+      btnConfirmar.click();
+    }
+  });
+
+  document
+    .getElementById("formRapido")
+    .addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const inputRapido = document.getElementById("inputRapido");
+      const nombre = inputRapido.value.trim();
+
+      ocultarError();
+
+      if (!nombre) return;
+
+      const res = await fetch("/asistencias/registro-rapido", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre }),
+      });
+
+      const data = await res.json();
+
+      if (!data.ok) {
+        mostrarError(data.mensaje);
+        return;
+      }
+
+      agregarFila(data.registro);
+      inputRapido.value = "";
+      inputBuscar.focus();
+    });
+
+  function agregarFila(registro) {
+    const tbody = document.getElementById("bodyAsistencias");
+    const filaVacia = document.getElementById("filaVacia");
+
+    if (filaVacia) filaVacia.remove();
+
+    const clase = obtenerClaseFila(registro.dias_restantes);
+    const nombreCompleto =
+      `${registro.nombre} ${registro.apellido || ""}`.trim();
+    const fechaFin = registro.fecha_fin || "Sin membresía";
+    const dias =
+      registro.dias_restantes !== null
+        ? `${registro.dias_restantes} día(s)`
+        : "Vencida / sin membresía";
+
+    const html = `
+        <tr class="${clase}">
+            <td><strong>${nombreCompleto}</strong></td>
+            <td>${fechaFin}</td>
+            <td>${dias}</td>
+            <td>${registro.hora}</td>
+        </tr>
+    `;
+
+    tbody.insertAdjacentHTML("afterbegin", html);
+    actualizarTotal(1);
+  }
+
+  function obtenerClaseFila(dias) {
+    if (dias !== null && dias > 7) return "table-success";
+    if (dias !== null && dias >= 0) return "table-warning";
+    return "table-danger";
+  }
+
+  function actualizarTotal(suma) {
+    const badge = document.getElementById("totalHoy");
+    const actual = parseInt(badge.textContent) || 0;
+    badge.textContent = `${actual + suma} registros`;
+  }
+
+  function mostrarError(msg) {
+    alertaError.textContent = msg;
+    alertaError.classList.remove("d-none");
+  }
+
+  function ocultarError() {
+    alertaError.classList.add("d-none");
+    alertaError.textContent = "";
+  }
+
+  function ocultarPanel() {
+    panelConfirmacion.classList.add("d-none");
+    alertaDuplicado.classList.add("d-none");
+  }
+
+  function limpiarTodo() {
+    clienteActual = null;
+    inputBuscar.value = "";
+    ocultarPanel();
+    ocultarError();
+    inputBuscar.focus();
+  }
+</script>
+{% endblock %}

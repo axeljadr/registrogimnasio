@@ -1,0 +1,119 @@
+{% extends 'base.html' %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Membresías</h3>
+  <a href="{{ url_for('membresias.nueva_general') }}" class="btn btn-primary"
+    >+ Nueva Membresía</a
+  >
+</div>
+
+<!-- Buscador -->
+<form method="GET" class="mb-4">
+  <div class="input-group">
+    <input
+      type="text"
+      name="q"
+      class="form-control"
+      placeholder="Buscar por nombre, apellido o teléfono..."
+      value="{{ busqueda }}"
+    />
+    <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+    {% if busqueda %}
+    <a href="{{ url_for('membresias.lista') }}" class="btn btn-outline-danger"
+      >✕ Limpiar</a
+    >
+    {% endif %}
+  </div>
+</form>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Cliente</th>
+          <th>Teléfono</th>
+          <th>Tipo</th>
+          <th>Inicio</th>
+          <th>Vence</th>
+          <th>Precio</th>
+          <th>Pago</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in membresias %} {% set hoy = namespace(val="") %}
+        <tr>
+          <td>
+            <a
+              href="{{ url_for('clientes.detalle', id=m.cliente_id) }}"
+              class="text-decoration-none fw-bold"
+            >
+              {{ m.nombre }} {{ m.apellido }}
+            </a>
+          </td>
+          <td>{{ m.telefono or '-' }}</td>
+          <td><span class="badge bg-info text-dark">{{ m.tipo }}</span></td>
+          <td>{{ m.fecha_inicio }}</td>
+          <td>{{ m.fecha_fin }}</td>
+          <td>${{ "%.2f"|format(m.precio) }}</td>
+          <td>
+            {% if m.pagado %}
+            <span class="badge bg-success">Pagado</span>
+            {% else %}
+            <span class="badge bg-danger">Pendiente</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.fecha_fin >= today %}
+            <span class="badge bg-success">Vigente</span>
+            {% else %}
+            <span class="badge bg-secondary">Vencida</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not m.pagado %}
+            <form
+              method="POST"
+              action="{{ url_for('membresias.pagar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button class="btn btn-sm btn-success" title="Marcar pagado">
+                💲
+              </button>
+            </form>
+            {% endif %}
+            <form
+              method="POST"
+              action="{{ url_for('membresias.renovar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button class="btn btn-sm btn-primary" title="Renovar">🔄</button>
+            </form>
+            <form
+              method="POST"
+              action="{{ url_for('membresias.eliminar', id=m.id) }}"
+              class="d-inline"
+            >
+              <button
+                class="btn btn-sm btn-danger"
+                onclick="return confirm('¿Eliminar membresía?');"
+                title="Eliminar"
+              >
+                🗑️
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-center py-4 text-muted">
+            No se encontraron membresías.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

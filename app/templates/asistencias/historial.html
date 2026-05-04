@@ -1,0 +1,69 @@
+{% extends 'base.html' %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Historial de Asistencias</h3>
+  <a href="{{ url_for('asistencias.lista') }}" class="btn btn-secondary"
+    >← Volver</a
+  >
+</div>
+
+<form method="GET" class="mb-4">
+  <div class="row g-2">
+    <div class="col-md-6">
+      <input
+        type="text"
+        name="q"
+        class="form-control"
+        placeholder="Buscar por nombre o apellido..."
+        value="{{ busqueda }}"
+      />
+    </div>
+    <div class="col-md-4">
+      <input
+        type="date"
+        name="fecha"
+        class="form-control"
+        value="{{ fecha or today }}"
+      />
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-primary w-100" type="submit">Filtrar</button>
+    </div>
+  </div>
+</form>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Cliente</th>
+          <th>Fecha</th>
+          <th>Hora</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in asistencias %}
+        <tr>
+          <td>
+            <a
+              href="{{ url_for('clientes.detalle', id=a.cliente_id) }}"
+              class="text-decoration-none fw-bold"
+            >
+              {{ a.nombre }} {{ a.apellido }}
+            </a>
+          </td>
+          <td>{{ a.fecha }}</td>
+          <td><span class="badge bg-info text-dark">{{ a.hora[:5] }}</span></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="text-center py-4 text-muted">
+            No se encontraron registros.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
